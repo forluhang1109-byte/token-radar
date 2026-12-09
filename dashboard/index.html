@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar: pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Token Radar</h1>
+    <p class="tag">Pre-token protocols, ranked by what a launch would be worth — from a sealed DefiLlama snapshot, with a stated model and a farm plan for every row.</p>
+    <p class="src">Snapshot <span id="asof"></span> · DefiLlama protocols endpoint · <span id="srccount"></span> · watchlist floor $50M</p>
+  </div>
+  <div class="topverdict" id="topverdict"></div>
+</header>
+
+<section class="kpis" id="kpis" aria-label="Board summary"></section>
+
+<section class="controls" aria-label="Board controls">
+  <input id="q" type="search" placeholder="Search a protocol…" aria-label="Search protocols">
+  <select id="cat" aria-label="Filter by category"><option value="">All categories</option></select>
+  <select id="chain" aria-label="Filter by chain"><option value="">All chains</option></select>
+  <select id="verdict" aria-label="Filter by verdict">
+    <option value="">All verdicts</option><option>FARM</option><option>THIN</option><option>SKIP</option>
+  </select>
+  <label class="check"><input type="checkbox" id="wlonly"> Watchlist only</label>
+  <select id="sort" aria-label="Sort the board">
+    <option value="rank">Sort: rank</option>
+    <option value="value">Sort: implied value</option>
+    <option value="tvl">Sort: TVL</option>
+    <option value="growth">Sort: 7-day change</option>
+    <option value="age">Sort: age</option>
+  </select>
+  <div class="views" role="tablist">
+    <button id="view-board" class="on" role="tab">Board</button>
+    <button id="view-watchlist" role="tab">Watchlist</button>
+    <button id="view-live" role="tab">Live tokens</button>
+  </div>
+</section>
+
+<main>
+  <p class="count" id="count"></p>
+  <div class="tablewrap">
+    <table id="board">
+      <thead><tr>
+        <th>#</th><th>Protocol</th><th>Verdict</th><th>Category</th><th>Chains</th>
+        <th class="num">TVL</th><th class="num">7d</th><th class="num">Age</th>
+        <th class="num">Implied value</th><th class="num">Scenario range</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <table id="livetable" hidden>
+      <thead><tr><th>Protocol</th><th>Category</th><th>Chains</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">7d</th></tr></thead>
+      <tbody id="liverows"></tbody>
+    </table>
+  </div>
+  <p class="note">Live tokens are shown at the market's own value and never mixed into the ranking. The Watchlist view shows only the 40 protocols on the official watchlist, in the same rank order; on the Board, rows not on the watchlist carry an amber Extended flag. Click any board row for its model breakdown, verdict checks and farm plan.</p>
+</main>
+
+<aside id="detail" class="detail" hidden aria-label="Protocol detail"></aside>
+
+<section class="method" id="method">
+  <h2>How the value is figured</h2>
+  <p><strong>The model.</strong> Implied value = TVL × category multiple × growth × maturity. It is an <em>implied circulating market cap</em>: what the protocol's token would be worth at launch if it priced like the tokens that already trade. The same function scores every row; no protocol name is ever special-cased.</p>
+  <p><strong>Calibration, from the snapshot itself.</strong> The multiples come from the <span data-fill="global_n"></span> protocols in the snapshot that record a positive market cap. Each category's multiple is the median mcap/TVL of its own token-bearing protocols, shrunk toward the global median: B = n/(n+6)·m + 6/(n+6)·G, with G = <span data-fill="global_median"></span>×. A category with 3 comparables keeps a third of its own voice, one with 6 keeps half, one with 12 keeps two thirds. Zero and negative market caps are missing or broken data, not valuations, and are left out before any median is taken.</p>
+  <p><strong>Thin categories share a pool.</strong> Risk Curators has exactly one positive comparable (Api3, 2.97×) and Onchain Capital Allocator has two, so both take a declared comparable pool — Onchain Capital Allocator plus Yield Aggregator, n = <span data-fill="pool_n"></span>, median <span data-fill="pool_median"></span>×, shrunk to <span data-fill="pool_multiple"></span>×. A single-sample multiple would be noise, and the pool's business is the same job: allocating deposited funds under a risk constraint.</p>
+  <p><strong>Growth and maturity are small corrections, not drivers.</strong> Growth = 1 + 0.25 × clamp(weekly change, −30%, +30%) / 100, so it runs 0.925–1.075×; maturity = 0.8 + 0.2 × min(age, 1095) / 1095, so it runs 0.80–1.00×. On the 128 comparables, mcap/TVL barely correlates with either (Spearman −0.015 with the weekly change, +0.010 with age), so both are kept small on purpose. TVL and the category multiple do the work.</p>
+  <p><strong>Scenario range, not a confidence interval.</strong> For each row the multiple is recomputed with each comparable left out in turn and the value re-run; the range shown is the min–max across those scenarios. The snapshot is one cross-section, not a sample with a known distribution, so no coverage claim is made. Where the range is wide, the calibration itself is thin — Dexs, for one, splits into two clusters (0.02–0.34× and 1.44–3.18×), which is why Bittensor dTAO's range runs wide.</p>
+  <p><strong>Rank sensitivity.</strong> USDD (#3) and Gauntlet (#4) tie when the pool multiple reaches <span data-fill="tie_usdd_gauntlet"></span>×; the pool's leave-one-out range is <span data-fill="pool_loo_lo"></span>×–<span data-fill="pool_loo_hi"></span>×, which crosses it — #3 and #4 may swap if one comparable is dropped. #1 Steakhouse and #2 Sentora Curator share the same multiple, so their order is fixed by TVL × growth × maturity (Steakhouse leads by <span data-fill="top_gap"></span>%). The pool multiple would have to fall to <span data-fill="tie_steakhouse_usdd"></span>× before USDD could pass Steakhouse.</p>
+  <p><strong>What the number is not.</strong> mcap_usd is circulating market cap, not fully diluted value: turning this into an FDV needs supply and unlock data the snapshot does not carry, and the estimate is not a lower bound on a launch valuation. Veda's category is Onchain Capital Allocator, not Liquid Staking.</p>
+  <p><strong>The watchlist, and the rows it leaves out.</strong> Twenty protocols above the $50M floor are not on the house watchlist — Sentora Curator ($2.76B TVL, ranked #2) among them. The snapshot does not carry the house's exclusion reason (parentProtocol is not one of its ten fields), so the radar ranks every protocol that passes the same test on the fields the snapshot does carry, and flags the ones the list leaves out. “Records no token” means the snapshot carries no token for it — not proof it has none.</p>
+  <p><strong>Data quirks the reader should know.</strong> Aave V2 records a $1,723.50M market cap against $90.92M of TVL (18.96×) while Aave V3 holds $14,360.81M of TVL with no market cap: protocol-level market cap over version-level TVL. Shift DeFi's weekly change is +4,448.47%; the growth clamp holds it to 1.075×. TVL dominates: Steakhouse and Gauntlet together are 33.5% of watchlist TVL, and the snapshot carries no fees, revenue attribution or double-counting information.</p>
+  <p><strong>The verdict.</strong> Seven checks on the snapshot's own fields — size at watchlist scale, a calibrated (not guessed) value, a year or more of track record, no wild weekly move, more than one chain, material launch scale, and a place on the house watchlist. 6–7 passes read FARM, 4–5 read THIN, 0–3 read SKIP. The checks double as rug-pull flags: a wild move, a short record, a single chain and an uncalibrated value are all reasons to put less capital in. The verdict is a read of the record, never a promise of a token.</p>
+  <p><strong>Farm plans are templates.</strong> Each plan is built from the protocol's own category, TVL, age and chains — never from a hand-written list of names. The snapshot carries no points program, eligibility rule or odds, so no step claims any of them. Never pay to claim: claim only from the link the protocol itself publishes.</p>
+</section>
+
+<footer class="foot">
+  <p>Token Radar · radar-3 · snapshot 2026-11-14 (DefiLlama) · implied values are this entry's own model estimates, never a price prediction or financial advice.</p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
