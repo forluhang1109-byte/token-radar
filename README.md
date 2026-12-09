@@ -12,6 +12,8 @@ A token launch radar that ranks pre-token protocols by an implied launch value, 
 - `screenshots/` — the board, a detail view and a filtered view
 - `dossier.json` — the summary the judge reads, built with the vendored make.fun library
 
+198 rows: 40 official watchlist + 158 early
+
 ## The model (radar-3)
 
 Implied value follows only from the snapshot's own figures, calibrated on every run — never from a hardcoded list of names:
